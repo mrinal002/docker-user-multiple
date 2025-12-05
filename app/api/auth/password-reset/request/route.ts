@@ -4,6 +4,7 @@ import { User } from "@/models/User";
 import { generateResetToken, generateResetExpiry } from "@/lib/password-reset";
 import { isValidEmail, sanitizeInput } from "@/lib/validation";
 import { sendEmail, getPasswordResetEmail } from "@/lib/email";
+import { logError, logInfo, logWarning } from "@/lib/logger";
 
 
 export async function POST(request: NextRequest) {
@@ -38,11 +39,13 @@ export async function POST(request: NextRequest) {
             "+password_reset_token +password_reset_expires"
         );
 
-        // Always return success even if user doesn't exist (security best practice)
+        // Return different response if user doesn't exist
         if (!user) {
+            logWarning("forgot-password", "Password reset requested for non-existent user", { email: sanitizedEmail });
             return NextResponse.json({
                 success: true,
-                message: "If an account exists with this email, you will receive a password reset link",
+                userExists: false,
+                message: "No account found with this email address. Please register a new account.",
             });
         }
 
@@ -50,10 +53,16 @@ export async function POST(request: NextRequest) {
         const resetToken = generateResetToken();
         const resetExpiry = generateResetExpiry();
 
-        // Save token to database
-        user.password_reset_token = resetToken;
-        user.password_reset_expires = resetExpiry;
-        await user.save();
+        // Save token to database using updateOne to avoid overwriting other fields
+        await User.updateOne(
+            { _id: user._id },
+            {
+                $set: {
+                    password_reset_token: resetToken,
+                    password_reset_expires: resetExpiry
+                }
+            }
+        );
 
         // Create reset URL
         const appUrl = process.env.NEXT_PUBLIC_APP_URL || "http://localhost:3000";
@@ -68,13 +77,16 @@ export async function POST(request: NextRequest) {
             text: emailContent.text,
         });
 
+        logInfo("forgot-password", "Password reset link sent", { email: user.email, userId: user._id });
+
         return NextResponse.json({
             success: true,
-            message: "If an account exists with this email, you will receive a password reset link",
+            userExists: true,
+            message: "Password reset link has been sent to your email address.",
         });
 
     } catch (error) {
-        console.error("Password reset request error:", error);
+        logError("password-reset-request", error, { endpoint: "/api/auth/password-reset/request" });
         return NextResponse.json(
             { success: false, error: "An error occurred processing your request" },
             { status: 500 }

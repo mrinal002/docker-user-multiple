@@ -4,6 +4,7 @@ import { User } from "@/models/User";
 import { hashPassword, generateToken, setSessionCookie } from "@/lib/auth";
 import { isValidEmail, isValidName, validatePassword, sanitizeInput } from "@/lib/validation";
 import { randomUUID } from "crypto";
+import { logError, logInfo, logWarning } from "@/lib/logger";
 
 export async function POST(request: NextRequest) {
     try {
@@ -53,6 +54,7 @@ export async function POST(request: NextRequest) {
         // Check if user already exists
         const existingUser = await User.findOne({ email: sanitizedEmail });
         if (existingUser) {
+            logWarning("register", "Registration failed - email already exists", { email: sanitizedEmail });
             return NextResponse.json(
                 { success: false, error: "Email already registered" },
                 { status: 409 }
@@ -95,6 +97,8 @@ export async function POST(request: NextRequest) {
             createdAt: newUser.createdAt,
         };
 
+        logInfo("register", "New user registered successfully", { email: newUser.email, userId: newUser._id, role: newUser.role, name: newUser.name });
+
         return NextResponse.json({
             success: true,
             message: "Registration successful",
@@ -102,7 +106,7 @@ export async function POST(request: NextRequest) {
         });
 
     } catch (error) {
-        console.error("Registration error:", error);
+        logError("register", error, { endpoint: "/api/auth/register" });
         return NextResponse.json(
             { success: false, error: "An error occurred during registration" },
             { status: 500 }

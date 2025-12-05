@@ -3,6 +3,7 @@ import { connectDB } from "@/lib/db";
 import { User } from "@/models/User";
 import { hashPassword } from "@/lib/auth";
 import { validatePassword } from "@/lib/validation";
+import { logError, logInfo, logWarning } from "@/lib/logger";
 
 export async function POST(request: NextRequest) {
     try {
@@ -36,6 +37,7 @@ export async function POST(request: NextRequest) {
         }).select("+password_reset_token +password_reset_expires");
 
         if (!user) {
+            logWarning("password-reset", "Password reset failed - invalid or expired token");
             return NextResponse.json(
                 { success: false, error: "Invalid or expired reset token" },
                 { status: 400 }
@@ -45,11 +47,19 @@ export async function POST(request: NextRequest) {
         // Hash new password
         const password_hash = await hashPassword(newPassword);
 
-        // Update user password and clear reset token
-        user.password_hash = password_hash;
-        user.password_reset_token = undefined;
-        user.password_reset_expires = undefined;
-        await user.save();
+        // Update user password and clear reset token using updateOne
+        await User.updateOne(
+            { _id: user._id },
+            {
+                $set: { password_hash: password_hash },
+                $unset: {
+                    password_reset_token: 1,
+                    password_reset_expires: 1
+                }
+            }
+        );
+
+        logInfo("password-reset", "Password reset completed successfully", { email: user.email, userId: user._id });
 
         return NextResponse.json({
             success: true,
@@ -57,7 +67,7 @@ export async function POST(request: NextRequest) {
         });
 
     } catch (error) {
-        console.error("Password reset confirm error:", error);
+        logError("password-reset-confirm", error, { endpoint: "/api/auth/password-reset/confirm" });
         return NextResponse.json(
             { success: false, error: "An error occurred resetting your password" },
             { status: 500 }

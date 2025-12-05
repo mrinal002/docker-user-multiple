@@ -3,6 +3,7 @@ import { connectDB } from "@/lib/db";
 import { User } from "@/models/User";
 import { comparePassword, generateToken, setSessionCookie } from "@/lib/auth";
 import { isValidEmail, sanitizeInput } from "@/lib/validation";
+import { logError, logInfo, logWarning } from "@/lib/logger";
 
 export async function POST(request: NextRequest) {
     try {
@@ -34,6 +35,7 @@ export async function POST(request: NextRequest) {
         // Find user by email
         const user = await User.findOne({ email: sanitizedEmail });
         if (!user) {
+            logWarning("login", "Login failed - user not found", { email: sanitizedEmail });
             return NextResponse.json(
                 { success: false, error: "Invalid email or password" },
                 { status: 401 }
@@ -42,6 +44,7 @@ export async function POST(request: NextRequest) {
 
         // Check if user has a password (might be OAuth only user)
         if (!user.password_hash) {
+            logWarning("login", "Login failed - OAuth only user tried password login", { email: sanitizedEmail, userId: user._id });
             return NextResponse.json(
                 { success: false, error: "Please login with your social account" },
                 { status: 401 }
@@ -51,6 +54,7 @@ export async function POST(request: NextRequest) {
         // Compare password
         const isPasswordValid = await comparePassword(password, user.password_hash);
         if (!isPasswordValid) {
+            logWarning("login", "Login failed - invalid password", { email: sanitizedEmail, userId: user._id });
             return NextResponse.json(
                 { success: false, error: "Invalid email or password" },
                 { status: 401 }
@@ -82,6 +86,8 @@ export async function POST(request: NextRequest) {
             last_login: user.last_login,
         };
 
+        logInfo("login", "User logged in successfully", { email: user.email, userId: user._id, role: user.role });
+
         return NextResponse.json({
             success: true,
             message: "Login successful",
@@ -89,7 +95,7 @@ export async function POST(request: NextRequest) {
         });
 
     } catch (error) {
-        console.error("Login error:", error);
+        logError("login", error, { endpoint: "/api/auth/login" });
         return NextResponse.json(
             { success: false, error: "An error occurred during login" },
             { status: 500 }

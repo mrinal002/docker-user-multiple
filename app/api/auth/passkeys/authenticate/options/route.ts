@@ -3,6 +3,7 @@ import { generateAuthenticationOptions } from "@simplewebauthn/server";
 import { connectDB } from "@/lib/db";
 import { User } from "@/models/User";
 import { cookies } from "next/headers";
+import { logError, logInfo, logWarning } from "@/lib/logger";
 
 export async function POST(request: NextRequest) {
     try {
@@ -20,6 +21,7 @@ export async function POST(request: NextRequest) {
         if (email) {
             const user = await User.findOne({ email });
             if (!user) {
+                logWarning("passkey-login", "Passkey login options - user not found", { email });
                 return NextResponse.json({ error: "User not found" }, { status: 404 });
             }
 
@@ -49,7 +51,7 @@ export async function POST(request: NextRequest) {
 
         return res;
     } catch (error) {
-        console.error("Passkey auth options error:", error);
+        logError("passkey-auth-options", error, { endpoint: "/api/auth/passkeys/authenticate/options" });
         return NextResponse.json({ error: "Internal server error" }, { status: 500 });
     }
 }

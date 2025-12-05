@@ -3,6 +3,7 @@ import { generateRegistrationOptions } from "@simplewebauthn/server";
 import { connectDB } from "@/lib/db";
 import { User } from "@/models/User";
 import { getCurrentUser } from "@/lib/auth";
+import { logError, logInfo } from "@/lib/logger";
 
 export async function POST(request: NextRequest) {
     try {
@@ -41,13 +42,11 @@ export async function POST(request: NextRequest) {
         user.current_challenge = options.challenge;
         await user.save();
 
+        logInfo("passkey-register", "Passkey registration options generated", { email: user.email, userId: user._id });
+
         return NextResponse.json(options);
     } catch (error) {
-        console.error("Passkey options error details:", error);
-        if (error instanceof Error) {
-            console.error("Error message:", error.message);
-            console.error("Error stack:", error.stack);
-        }
+        logError("passkey-register-options", error, { endpoint: "/api/auth/passkeys/register/options" });
         return NextResponse.json({ error: "Internal server error: " + (error as Error).message }, { status: 500 });
     }
 

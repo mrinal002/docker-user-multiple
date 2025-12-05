@@ -2,6 +2,7 @@ import { NextRequest, NextResponse } from "next/server";
 import { connectDB } from "@/lib/db";
 import { User } from "@/models/User";
 import { getCurrentUser } from "@/lib/auth";
+import { logError, logInfo } from "@/lib/logger";
 
 export async function DELETE(
     request: NextRequest,
@@ -30,9 +31,11 @@ export async function DELETE(
 
         await user.save();
 
+        logInfo("passkey-delete", "Passkey deleted successfully", { email: user.email, userId: user._id, passkeyId: id });
+
         return NextResponse.json({ success: true });
     } catch (error) {
-        console.error("Delete passkey error:", error);
+        logError("passkey-delete", error, { endpoint: "/api/auth/passkeys/[id]" });
         return NextResponse.json({ error: "Internal server error" }, { status: 500 });
     }
 }

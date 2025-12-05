@@ -1,5 +1,6 @@
 // Email service for password reset using Nodemailer
 import nodemailer from "nodemailer";
+import { logInfo, logError, logWarning } from "@/lib/logger";
 
 interface SendEmailOptions {
     to: string;
@@ -12,14 +13,14 @@ interface SendEmailOptions {
 async function createTransporter() {
     // Check if Ethereal Email should be used for testing
     const useEthereal = process.env.USE_ETHEREAL === "true";
-    
+
     if (useEthereal) {
         // Create a test account with Ethereal Email
         const testAccount = await nodemailer.createTestAccount();
         console.log("📧 Using Ethereal Email for testing");
         console.log(`Ethereal Account: ${testAccount.user}`);
         console.log(`Ethereal Password: ${testAccount.pass}`);
-        
+
         return nodemailer.createTransport({
             host: "smtp.ethereal.email",
             port: 587,
@@ -59,6 +60,7 @@ export async function sendEmail(options: SendEmailOptions): Promise<boolean> {
 
         // If SMTP is not configured, log to console (development mode)
         if (!transporter) {
+            logWarning("email", "SMTP not configured - using console mode", { to: options.to, subject: options.subject });
             console.log("=".repeat(80));
             console.log("📧 EMAIL NOTIFICATION (SMTP not configured - console mode)");
             console.log("=".repeat(80));
@@ -83,22 +85,25 @@ export async function sendEmail(options: SendEmailOptions): Promise<boolean> {
         };
 
         const info = await transporter.sendMail(mailOptions);
+        logInfo("email", "Email sent successfully", { to: options.to, subject: options.subject, messageId: info.messageId });
         console.log("✅ Email sent successfully!");
         console.log(`Message ID: ${info.messageId}`);
-        
+
         // If using Ethereal, show preview URL
         if (process.env.USE_ETHEREAL === "true") {
             const previewUrl = nodemailer.getTestMessageUrl(info);
             if (previewUrl) {
+                logInfo("email", "Ethereal preview URL generated", { previewUrl });
                 console.log("=".repeat(80));
                 console.log("🔗 Preview Email:");
                 console.log(previewUrl);
                 console.log("=".repeat(80));
             }
         }
-        
+
         return true;
     } catch (error) {
+        logError("email", error, { to: options.to, subject: options.subject });
         console.error("Error sending email:", error);
         return false;
     }

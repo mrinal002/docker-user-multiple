@@ -3,6 +3,7 @@ import { verifyRegistrationResponse } from "@simplewebauthn/server";
 import { connectDB } from "@/lib/db";
 import { User } from "@/models/User";
 import { getCurrentUser } from "@/lib/auth";
+import { logError, logInfo, logWarning } from "@/lib/logger";
 
 export async function POST(request: NextRequest) {
     try {
@@ -37,7 +38,7 @@ export async function POST(request: NextRequest) {
         if (verification.verified && verification.registrationInfo) {
             const registrationInfo = verification.registrationInfo as any;
 
-            console.log("Passkey registrationInfo:", registrationInfo);
+            logInfo("passkey-register", "Passkey registration info received", { registrationInfo });
 
             if (!registrationInfo.credential) {
                 throw new Error("registrationInfo.credential is missing");
@@ -80,16 +81,15 @@ export async function POST(request: NextRequest) {
             user.current_challenge = undefined;
             await user.save();
 
+            logInfo("passkey-register", "Passkey registered successfully", { email: user.email, userId: user._id, deviceName: deviceName || "Unknown Device" });
+
             return NextResponse.json({ verified: true });
         }
 
+        logWarning("passkey-register", "Passkey registration verification failed", { userId: currentUser.userId });
         return NextResponse.json({ error: "Verification failed" }, { status: 400 });
     } catch (error) {
-        console.error("Passkey verification error:", error);
-        if (error instanceof Error) {
-            console.error("Error message:", error.message);
-            console.error("Error stack:", error.stack);
-        }
+        logError("passkey-register-verify", error, { endpoint: "/api/auth/passkeys/register/verify" });
         return NextResponse.json(
             { error: "Internal server error: " + (error as Error).message },
             { status: 500 },

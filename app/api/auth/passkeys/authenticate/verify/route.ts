@@ -4,6 +4,7 @@ import { connectDB } from "@/lib/db";
 import { User } from "@/models/User";
 import { generateToken } from "@/lib/auth";
 import { cookies } from "next/headers";
+import { logError, logInfo, logWarning } from "@/lib/logger";
 
 export async function POST(request: NextRequest) {
     try {
@@ -34,6 +35,7 @@ export async function POST(request: NextRequest) {
         const user = await User.findById(userId);
 
         if (!user) {
+            logWarning("passkey-login", "Passkey login failed - user not found", { userId });
             return NextResponse.json({ error: "User not found" }, { status: 404 });
         }
 
@@ -68,6 +70,7 @@ export async function POST(request: NextRequest) {
         }
 
         if (!credential) {
+            logWarning("passkey-login", "Passkey login failed - credential not found", { userId: user._id, credentialID });
             return NextResponse.json({ error: "Credential not found" }, { status: 400 });
         }
 
@@ -97,7 +100,7 @@ export async function POST(request: NextRequest) {
             // Convert Buffer to Uint8Array
             credentialPublicKey = new Uint8Array(publicKeyBuffer);
         } catch (e) {
-            console.error("Error converting publicKey to Uint8Array:", e);
+            logError("passkey-auth-verify", e, { context: "publicKey conversion" });
             return NextResponse.json(
                 { error: "Invalid public key format" },
                 { status: 500 }
@@ -157,16 +160,14 @@ export async function POST(request: NextRequest) {
                 path: "/",
             });
 
+            logInfo("passkey-login", "User logged in successfully via passkey", { email: user.email, userId: user._id, role: user.role });
+
             return nextResponse;
         }
 
         return NextResponse.json({ error: "Verification failed" }, { status: 400 });
     } catch (error) {
-        console.error("Passkey auth verification error:", error);
-        if (error instanceof Error) {
-            console.error("Error message:", error.message);
-            console.error("Error stack:", error.stack);
-        }
+        logError("passkey-auth-verify", error, { endpoint: "/api/auth/passkeys/authenticate/verify" });
         return NextResponse.json(
             { error: "Internal server error: " + (error instanceof Error ? error.message : String(error)) },
             { status: 500 }
