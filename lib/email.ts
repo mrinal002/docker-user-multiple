@@ -1,5 +1,5 @@
-// Email service for password reset
-// Using console logging for development - replace with real email service in production
+// Email service for password reset using Nodemailer
+import nodemailer from "nodemailer";
 
 interface SendEmailOptions {
     to: string;
@@ -8,26 +8,95 @@ interface SendEmailOptions {
     text?: string;
 }
 
+// Create reusable transporter
+async function createTransporter() {
+    // Check if Ethereal Email should be used for testing
+    const useEthereal = process.env.USE_ETHEREAL === "true";
+    
+    if (useEthereal) {
+        // Create a test account with Ethereal Email
+        const testAccount = await nodemailer.createTestAccount();
+        console.log("📧 Using Ethereal Email for testing");
+        console.log(`Ethereal Account: ${testAccount.user}`);
+        console.log(`Ethereal Password: ${testAccount.pass}`);
+        
+        return nodemailer.createTransport({
+            host: "smtp.ethereal.email",
+            port: 587,
+            secure: false,
+            auth: {
+                user: testAccount.user,
+                pass: testAccount.pass,
+            },
+        });
+    }
+
+    const smtpHost = process.env.SMTP_HOST;
+    const smtpPort = process.env.SMTP_PORT ? parseInt(process.env.SMTP_PORT) : 587;
+    const smtpUser = process.env.SMTP_USER;
+    const smtpPassword = process.env.SMTP_PASSWORD;
+    const smtpSecure = process.env.SMTP_SECURE === "true";
+
+    // If SMTP is not configured, return null (will fall back to console logging)
+    if (!smtpHost || !smtpUser || !smtpPassword) {
+        return null;
+    }
+
+    return nodemailer.createTransport({
+        host: smtpHost,
+        port: smtpPort,
+        secure: smtpSecure, // true for 465, false for other ports
+        auth: {
+            user: smtpUser,
+            pass: smtpPassword,
+        },
+    });
+}
+
 export async function sendEmail(options: SendEmailOptions): Promise<boolean> {
     try {
-        // For development: log to console
-        console.log("=".repeat(80));
-        console.log("📧 EMAIL NOTIFICATION");
-        console.log("=".repeat(80));
-        console.log(`To: ${options.to}`);
-        console.log(`Subject: ${options.subject}`);
-        console.log("-".repeat(80));
-        console.log(options.text || "No text version");
-        console.log("-".repeat(80));
-        console.log("HTML Version:");
-        console.log(options.html);
-        console.log("=".repeat(80));
+        const transporter = await createTransporter();
 
-        // TODO: Replace with actual email service (Nodemailer, Resend, etc.)
-        // Example with Nodemailer:
-        // const transporter = nodemailer.createTransport({ ... });
-        // await transporter.sendMail(options);
+        // If SMTP is not configured, log to console (development mode)
+        if (!transporter) {
+            console.log("=".repeat(80));
+            console.log("📧 EMAIL NOTIFICATION (SMTP not configured - console mode)");
+            console.log("=".repeat(80));
+            console.log(`To: ${options.to}`);
+            console.log(`Subject: ${options.subject}`);
+            console.log("-".repeat(80));
+            console.log(options.text || "No text version");
+            console.log("-".repeat(80));
+            console.log("HTML Version:");
+            console.log(options.html);
+            console.log("=".repeat(80));
+            return true;
+        }
 
+        // Send email using SMTP
+        const mailOptions = {
+            from: process.env.SMTP_FROM || process.env.SMTP_USER || "noreply@example.com",
+            to: options.to,
+            subject: options.subject,
+            text: options.text || "",
+            html: options.html,
+        };
+
+        const info = await transporter.sendMail(mailOptions);
+        console.log("✅ Email sent successfully!");
+        console.log(`Message ID: ${info.messageId}`);
+        
+        // If using Ethereal, show preview URL
+        if (process.env.USE_ETHEREAL === "true") {
+            const previewUrl = nodemailer.getTestMessageUrl(info);
+            if (previewUrl) {
+                console.log("=".repeat(80));
+                console.log("🔗 Preview Email:");
+                console.log(previewUrl);
+                console.log("=".repeat(80));
+            }
+        }
+        
         return true;
     } catch (error) {
         console.error("Error sending email:", error);
