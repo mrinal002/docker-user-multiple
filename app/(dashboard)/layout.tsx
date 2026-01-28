@@ -16,6 +16,8 @@ import {
     Users,
     DollarSign,
     ChevronDown,
+    FolderOpen,
+    Terminal
 } from "lucide-react";
 
 interface SessionUser {
@@ -68,6 +70,8 @@ export default function DashboardLayout({ children }: { children: React.ReactNod
             { icon: LayoutDashboard, label: "Dashboard", href: `/dashboard/${user?.role}` },
             { icon: Server, label: "Services", href: `/dashboard/${user?.role}/services` },
             { icon: FileText, label: "Invoices", href: `/dashboard/${user?.role}/invoices` },
+            { icon: FolderOpen, label: "Files", href: `/dashboard/${user?.role}/files` },
+            { icon: Terminal, label: "Terminal", href: `/dashboard/${user?.role}/terminal` },
             { icon: LifeBuoy, label: "Support", href: `/dashboard/${user?.role}/support` },
         ];
 
@@ -136,8 +140,8 @@ export default function DashboardLayout({ children }: { children: React.ReactNod
                                     key={item.href}
                                     href={item.href}
                                     className={`flex items-center gap-3 px-4 py-3 rounded-lg transition-colors ${isActive
-                                            ? "bg-indigo-50 text-indigo-600"
-                                            : "text-gray-700 hover:bg-gray-50"
+                                        ? "bg-indigo-50 text-indigo-600"
+                                        : "text-gray-700 hover:bg-gray-50"
                                         }`}
                                 >
                                     <Icon className="w-5 h-5" />

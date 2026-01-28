@@ -1,10 +1,8 @@
-[2025-12-05T16:43:56.520Z] [INFO] [email] Email sent successfully | Info: {"to":"test@gmail.com","subject":"Password Reset Request","messageId":"<734b3466-59e6-16ba-e33b-ad3c35c31b4d@example.com>"}
-[2025-12-05T16:43:56.522Z] [INFO] [email] Ethereal preview URL generated | Info: {"previewUrl":"https://ethereal.email/message/aTMLyjKY-EBaemQCaTMLzaPtGIlB70rbAAAAAT6cBGaHxG12-3Ep01wL5Rw"}
-[2025-12-05T16:43:56.524Z] [INFO] [forgot-password] Password reset link sent | Info: {"email":"test@gmail.com","userId":"4e3df6ed-9996-4dec-a1d1-f9bd747c7f80"}
-[2025-12-05T16:44:55.574Z] [WARNING] [forgot-password] Password reset requested for non-existent user | Info: {"email":"mrinalmondal962@gmail.com"}
-[2025-12-05T16:50:28.871Z] [WARNING] [forgot-password] Password reset requested for non-existent user | Info: {"email":"mrinalmondal962@gmail.com"}
-[2025-12-05T16:50:45.163Z] [INFO] [email] Email sent successfully | Info: {"to":"test@gmail.com","subject":"Password Reset Request","messageId":"<4d74ebd4-543e-f957-3d36-0508d6dc6648@example.com>"}
-[2025-12-05T16:50:45.165Z] [INFO] [email] Ethereal preview URL generated | Info: {"previewUrl":"https://ethereal.email/message/aTMLyjKY-EBaemQCaTMNZbuZWqzzsrH2AAAAArROu8ojM2SjTY2yHnXCmKo"}
-[2025-12-05T16:50:45.166Z] [INFO] [forgot-password] Password reset link sent | Info: {"email":"test@gmail.com","userId":"4e3df6ed-9996-4dec-a1d1-f9bd747c7f80"}
-[2025-12-05T17:07:29.391Z] [INFO] [passkey-login] User logged in successfully via passkey | Info: {"email":"test@gmail.com","userId":"4e3df6ed-9996-4dec-a1d1-f9bd747c7f80","role":"client"}
-[2025-12-05T17:10:51.965Z] [INFO] [passkey-login] User logged in successfully via passkey | Info: {"email":"test@gmail.com","userId":"4e3df6ed-9996-4dec-a1d1-f9bd747c7f80","role":"client"}
+[2026-01-28T17:21:06.579Z] [INFO] [login] User logged in successfully | Info: {"email":"admin@gmail.com","userId":"9bf679d6-d943-455e-871d-3415e5197576","role":"client"}
+[2026-01-28T17:23:43.371Z] [INFO] [register] New user registered successfully | Info: {"email":"test@gmail.com","userId":"74ea88f5-7b71-4d8f-b81f-9adaae93e1e0","role":"client","name":"test"}
+[2026-01-28T20:19:44.460Z] [INFO] [login] User logged in successfully | Info: {"email":"admin@gmail.com","userId":"9bf679d6-d943-455e-871d-3415e5197576","role":"client"}
+[2026-01-28T20:59:02.530Z] [INFO] [login] User logged in successfully | Info: {"email":"admin@gmail.com","userId":"9bf679d6-d943-455e-871d-3415e5197576","role":"client"}
+[2026-01-28T21:47:32.872Z] [INFO] [login] User logged in successfully | Info: {"email":"admin@gmail.com","userId":"9bf679d6-d943-455e-871d-3415e5197576","role":"client"}
+[2026-01-28T21:52:45.863Z] [INFO] [passkey-register] Passkey registration options generated | Info: {"email":"admin@gmail.com","userId":"9bf679d6-d943-455e-871d-3415e5197576"}
+[2026-01-28T23:09:13.468Z] [INFO] [register] New user registered successfully | Info: {"email":"test2@gmail.com","userId":"cba85fc4-9c26-4592-8ea3-ff15e232aa83","role":"client","name":"test2"}
+[2026-01-28T23:14:07.991Z] [INFO] [login] User logged in successfully | Info: {"email":"admin@gmail.com","userId":"9bf679d6-d943-455e-871d-3415e5197576","role":"client"}
